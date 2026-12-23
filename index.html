@@ -127,6 +127,31 @@
   }
   button.save:active { transform: scale(.985); opacity: .92; }
   body.outside button.save { display: block; }
+  label.check {
+    display: flex; align-items: center; gap: 12px;
+    margin: 18px 0 0; padding: 13px 14px;
+    background: var(--field);
+    border: 1.5px solid transparent;
+    border-radius: 14px;
+    font-size: 16px; font-weight: 600; color: var(--text);
+    cursor: pointer; user-select: none;
+    transition: border-color .15s ease, background-color .15s ease;
+  }
+  label.check input[type="checkbox"] {
+    position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0;
+  }
+  label.check .box {
+    flex: 0 0 auto; width: 24px; height: 24px; border-radius: 8px;
+    border: 2px solid var(--accent); background: var(--card);
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background-color .15s ease;
+  }
+  label.check .box svg { width: 15px; height: 15px; opacity: 0; transition: opacity .12s ease; }
+  label.check input:checked + .box { background: var(--accent); }
+  label.check input:checked + .box svg { opacity: 1; }
+  label.check input:focus-visible + .box { box-shadow: 0 0 0 4px var(--accent-soft); }
+  label.check:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  label.check .opt { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--hint); }
   .note { color: var(--hint); font-size: 13px; text-align: center; margin: 16px 8px 0; }
   .note:empty { display: none; }
 </style>
@@ -154,6 +179,12 @@
     </div>
     <label for="title">項目</label>
     <input type="text" id="title" maxlength="200" placeholder="例如：開會、看醫生" autocomplete="off" required>
+    <label class="check" for="deposit_paid">
+      <input type="checkbox" id="deposit_paid">
+      <span class="box" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>
+      <span>已付訂金</span>
+      <span class="opt">有付再勾選</span>
+    </label>
     <label for="notes">備註 <span class="opt">（可不填）</span></label>
     <textarea id="notes" maxlength="1000" placeholder="補充說明"></textarea>
     <div class="error" id="error"></div>
@@ -188,6 +219,7 @@
   var endEl = document.getElementById("end_time");
   var titleEl = document.getElementById("title");
   var notesEl = document.getElementById("notes");
+  var depositEl = document.getElementById("deposit_paid");
   var errorEl = document.getElementById("error");
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
@@ -208,6 +240,7 @@
     var end = hhmm(endEl.value);
     var title = titleEl.value.trim();
     var notes = notesEl.value.trim();
+    var depositPaid = !!depositEl.checked;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { errorEl.textContent = "請選擇日期"; return; }
     if (!start) { errorEl.textContent = "請選擇開始時間"; startEl.focus(); return; }
     if (!end) { errorEl.textContent = "請選擇結束時間"; endEl.focus(); return; }
@@ -215,7 +248,7 @@
     if (!title) { errorEl.textContent = "請填寫項目"; titleEl.focus(); return; }
 
     // time is kept for compatibility; the bot uses start_time / end_time
-    var payload = JSON.stringify({ date: date, start_time: start, end_time: end, time: start, title: title, notes: notes });
+    var payload = JSON.stringify({ date: date, start_time: start, end_time: end, time: start, title: title, notes: notes, deposit_paid: depositPaid });
     if (inTelegram) {
       if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
       tg.sendData(payload); // closes the Web App and sends data to the bot
