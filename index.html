@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>📅 新增行程</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --text: var(--tg-theme-text-color, #1c1c1e);
+    --hint: var(--tg-theme-hint-color, #8e8e93);
+    --field: var(--tg-theme-secondary-bg-color, #f2f2f7);
+    --btn: var(--tg-theme-button-color, #2481cc);
+    --btn-text: var(--tg-theme-button-text-color, #ffffff);
+    --danger: #e53935;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    font-size: 16px;
+    padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+  }
+  h1 { font-size: 22px; margin: 4px 0 16px; text-align: center; }
+  label { display: block; font-size: 14px; color: var(--hint); margin: 14px 0 6px; }
+  label .opt { font-size: 12px; }
+  input, textarea {
+    width: 100%;
+    font: inherit;
+    font-size: 17px; /* >=16px avoids iOS zoom on focus */
+    color: var(--text);
+    background: var(--field);
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 12px 14px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 48px;
+  }
+  input:focus, textarea:focus { border-color: var(--btn); }
+  textarea { min-height: 96px; resize: vertical; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; min-width: 0; }
+  .error { color: var(--danger); font-size: 14px; min-height: 20px; margin-top: 10px; text-align: center; }
+  button.save {
+    display: none;
+    width: 100%;
+    margin-top: 16px;
+    padding: 14px;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--btn-text);
+    background: var(--btn);
+    border: 0;
+    border-radius: 12px;
+  }
+  body.outside button.save { display: block; }
+  .note { color: var(--hint); font-size: 13px; text-align: center; margin-top: 18px; }
+</style>
+</head>
+<body>
+  <h1>📅 新增行程</h1>
+  <form id="form" novalidate>
+    <div class="row">
+      <div>
+        <label for="date">日期</label>
+        <input type="date" id="date" required>
+      </div>
+      <div>
+        <label for="time">時間 <span class="opt">（可不填）</span></label>
+        <input type="time" id="time">
+      </div>
+    </div>
+    <label for="title">項目</label>
+    <input type="text" id="title" maxlength="200" placeholder="例如：開會、看醫生" autocomplete="off" required>
+    <label for="notes">備註 <span class="opt">（可不填）</span></label>
+    <textarea id="notes" maxlength="1000" placeholder="補充說明"></textarea>
+    <div class="error" id="error"></div>
+    <button type="submit" class="save">儲存行程</button>
+  </form>
+  <p class="note" id="hint"></p>
+
+<script>
+(function () {
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var inTelegram = !!(tg && tg.initData !== undefined && tg.platform && tg.platform !== "unknown");
+
+  var dateEl = document.getElementById("date");
+  var timeEl = document.getElementById("time");
+  var titleEl = document.getElementById("title");
+  var notesEl = document.getElementById("notes");
+  var errorEl = document.getElementById("error");
+
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function localToday() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  dateEl.value = localToday();
+
+  function submit() {
+    errorEl.textContent = "";
+    var date = dateEl.value.trim();
+    var time = timeEl.value.trim();
+    var title = titleEl.value.trim();
+    var notes = notesEl.value.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { errorEl.textContent = "請選擇日期"; return; }
+    if (time && !/^\d{2}:\d{2}$/.test(time)) { errorEl.textContent = "時間格式錯誤"; return; }
+    if (!title) { errorEl.textContent = "請填寫項目"; titleEl.focus(); return; }
+
+    var payload = JSON.stringify({ date: date, time: time, title: title, notes: notes });
+    if (inTelegram) {
+      if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+      tg.sendData(payload); // closes the Web App and sends data to the bot
+    } else {
+      errorEl.style.color = "var(--hint)";
+      errorEl.textContent = "這個頁面要從 Telegram 裡的「➕ 新增行程」打開才會儲存。";
+    }
+  }
+
+  document.getElementById("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    submit();
+  });
+
+  if (inTelegram) {
+    tg.ready();
+    tg.expand();
+    if (tg.MainButton) {
+      tg.MainButton.setText("儲存行程");
+      tg.MainButton.show();
+      tg.MainButton.onClick(submit);
+    }
+  } else {
+    document.body.classList.add("outside");
+    document.getElementById("hint").textContent = "在一般瀏覽器開啟時會顯示「儲存行程」按鈕；從 Telegram 開啟時會使用 Telegram 底部的按鈕。";
+  }
+})();
+</script>
+</body>
+</html>
