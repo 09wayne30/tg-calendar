@@ -152,6 +152,25 @@
   label.check input:focus-visible + .box { box-shadow: 0 0 0 4px var(--accent-soft); }
   label.check:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
   label.check .opt { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--hint); }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  .choices label.chip {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    margin: 0; padding: 9px 15px; min-height: 42px;
+    background: var(--field); color: var(--text);
+    border: 1.5px solid transparent; border-radius: 999px;
+    font-size: 15.5px; font-weight: 500; letter-spacing: .2px;
+    cursor: pointer; user-select: none;
+    transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+  }
+  .choices label.chip input {
+    position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0;
+  }
+  .choices label.chip:has(input:checked) {
+    border-color: var(--accent); background: var(--accent-soft); color: var(--text); font-weight: 600;
+  }
+  .choices label.chip:has(input:checked)::before { content: "✓"; margin-right: 6px; color: var(--accent); font-weight: 700; }
+  .choices label.chip:has(input:focus-visible) { box-shadow: 0 0 0 4px var(--accent-soft); }
+  .choices.missing label.chip { border-color: var(--danger); }
   .note { color: var(--hint); font-size: 13px; text-align: center; margin: 16px 8px 0; }
   .note:empty { display: none; }
 </style>
@@ -179,6 +198,30 @@
     </div>
     <label for="title">項目</label>
     <input type="text" id="title" maxlength="200" placeholder="例如：開會、看醫生" autocomplete="off" required>
+    <label id="staff_label">幹部</label>
+    <div class="choices" id="staff_choices" role="radiogroup" aria-labelledby="staff_label">
+      <label class="chip"><input type="radio" name="staff" value="錢錢"><span>錢錢</span></label>
+      <label class="chip"><input type="radio" name="staff" value="冠宏"><span>冠宏</span></label>
+      <label class="chip"><input type="radio" name="staff" value="Mars"><span>Mars</span></label>
+      <label class="chip"><input type="radio" name="staff" value="千金"><span>千金</span></label>
+      <label class="chip"><input type="radio" name="staff" value="阿杰"><span>阿杰</span></label>
+      <label class="chip"><input type="radio" name="staff" value="Alan"><span>Alan</span></label>
+    </div>
+    <label id="channel_label">通訊</label>
+    <div class="choices" id="channel_choices" role="radiogroup" aria-labelledby="channel_label">
+      <label class="chip"><input type="radio" name="channel" value="X"><span>X</span></label>
+      <label class="chip"><input type="radio" name="channel" value="IG"><span>IG</span></label>
+      <label class="chip"><input type="radio" name="channel" value="Line"><span>Line</span></label>
+      <label class="chip"><input type="radio" name="channel" value="WeChat"><span>WeChat</span></label>
+    </div>
+    <label id="source_label">來源</label>
+    <div class="choices" id="source_choices" role="radiogroup" aria-labelledby="source_label">
+      <label class="chip"><input type="radio" name="source" value="包養"><span>包養</span></label>
+      <label class="chip"><input type="radio" name="source" value="聊天"><span>聊天</span></label>
+      <label class="chip"><input type="radio" name="source" value="論壇"><span>論壇</span></label>
+      <label class="chip"><input type="radio" name="source" value="交友"><span>交友</span></label>
+      <label class="chip"><input type="radio" name="source" value="私約"><span>私約</span></label>
+    </div>
     <label class="check" for="deposit_paid">
       <input type="checkbox" id="deposit_paid">
       <span class="box" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>
@@ -220,6 +263,14 @@
   var titleEl = document.getElementById("title");
   var notesEl = document.getElementById("notes");
   var depositEl = document.getElementById("deposit_paid");
+  function chosen(name) {
+    var el = document.querySelector('input[name="' + name + '"]:checked');
+    return el ? el.value : "";
+  }
+  ["staff", "channel", "source"].forEach(function (name) {
+    var box = document.getElementById(name + "_choices");
+    box.addEventListener("change", function () { box.classList.remove("missing"); });
+  });
   var errorEl = document.getElementById("error");
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
@@ -246,9 +297,20 @@
     if (!end) { errorEl.textContent = "請選擇結束時間"; endEl.focus(); return; }
     if (end < start) { errorEl.textContent = "結束時間不能早於開始時間"; endEl.focus(); return; }
     if (!title) { errorEl.textContent = "請填寫項目"; titleEl.focus(); return; }
+    var staff = chosen("staff"), channel = chosen("channel"), source = chosen("source");
+    var picks = [["staff", staff, "幹部"], ["channel", channel, "通訊"], ["source", source, "來源"]];
+    for (var i = 0; i < picks.length; i++) {
+      if (!picks[i][1]) {
+        var box = document.getElementById(picks[i][0] + "_choices");
+        box.classList.add("missing");
+        errorEl.textContent = "請選擇" + picks[i][2];
+        box.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+    }
 
     // time is kept for compatibility; the bot uses start_time / end_time
-    var payload = JSON.stringify({ date: date, start_time: start, end_time: end, time: start, title: title, notes: notes, deposit_paid: depositPaid });
+    var payload = JSON.stringify({ date: date, start_time: start, end_time: end, time: start, title: title, notes: notes, deposit_paid: depositPaid, staff: staff, channel: channel, source: source });
     if (inTelegram) {
       if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
       tg.sendData(payload); // closes the Web App and sends data to the bot
