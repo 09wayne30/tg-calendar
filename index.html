@@ -6,14 +6,49 @@
 <title>📅 新增行程</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+  /* Calm palette: warm paper + soft sage. Telegram's theme still decides light vs dark. */
   :root {
-    --bg: var(--tg-theme-bg-color, #ffffff);
-    --text: var(--tg-theme-text-color, #1c1c1e);
-    --hint: var(--tg-theme-hint-color, #8e8e93);
-    --field: var(--tg-theme-secondary-bg-color, #f2f2f7);
-    --btn: var(--tg-theme-button-color, #2481cc);
-    --btn-text: var(--tg-theme-button-text-color, #ffffff);
-    --danger: #e53935;
+    color-scheme: light;
+    --bg: #f6f3ee;
+    --card: #fffdfa;
+    --text: #3b3733;
+    --hint: #8a8178;
+    --label: #6b635b;
+    --field: #f3efe9;
+    --field-focus: #fffdfa;
+    --line: #e7e0d7;
+    --accent: #6f9a86;
+    --accent-soft: rgba(111, 154, 134, 0.18);
+    --btn: #6f9a86;
+    --btn-text: #ffffff;
+    --danger: #c0705f;
+    --shadow: 0 6px 24px rgba(90, 75, 60, 0.07);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #1e2120;
+    --card: #262a28;
+    --text: #e8e4de;
+    --hint: #9a948c;
+    --label: #b8b1a8;
+    --field: #2e3331;
+    --field-focus: #333937;
+    --line: #3a403d;
+    --accent: #8fb8a3;
+    --accent-soft: rgba(143, 184, 163, 0.22);
+    --btn: #7faa95;
+    --btn-text: #14201a;
+    --danger: #e09a8a;
+    --shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      color-scheme: dark;
+      --bg: #1e2120; --card: #262a28; --text: #e8e4de; --hint: #9a948c; --label: #b8b1a8;
+      --field: #2e3331; --field-focus: #333937; --line: #3a403d; --accent: #8fb8a3;
+      --accent-soft: rgba(143, 184, 163, 0.22); --btn: #7faa95; --btn-text: #14201a;
+      --danger: #e09a8a; --shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+    }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; }
@@ -22,50 +57,88 @@
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
     font-size: 16px;
-    padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+    line-height: 1.5;
+    padding: 20px 16px calc(28px + env(safe-area-inset-bottom));
+    transition: background-color .2s ease, color .2s ease;
   }
-  h1 { font-size: 22px; margin: 4px 0 16px; text-align: center; }
-  label { display: block; font-size: 14px; color: var(--hint); margin: 14px 0 6px; }
-  label .opt { font-size: 12px; }
+  .wrap { max-width: 480px; margin: 0 auto; }
+  header.head { text-align: center; margin: 4px 0 18px; }
+  .head .icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 52px; height: 52px; border-radius: 18px;
+    background: var(--accent-soft); font-size: 26px; margin-bottom: 10px;
+  }
+  h1 { font-size: 21px; font-weight: 700; margin: 0; letter-spacing: .5px; }
+  .head .sub { margin: 4px 0 0; font-size: 13.5px; color: var(--hint); }
+  form.card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 6px 18px 18px;
+    box-shadow: var(--shadow);
+  }
+  label { display: block; font-size: 13.5px; font-weight: 600; color: var(--label); margin: 16px 0 7px 2px; letter-spacing: .3px; }
+  label .opt { font-size: 12px; font-weight: 400; color: var(--hint); }
   input, textarea {
     width: 100%;
     font: inherit;
     font-size: 17px; /* >=16px avoids iOS zoom on focus */
     color: var(--text);
     background: var(--field);
-    border: 1px solid transparent;
-    border-radius: 12px;
+    border: 1.5px solid transparent;
+    border-radius: 14px;
     padding: 12px 14px;
     outline: none;
     -webkit-appearance: none;
     appearance: none;
-    min-height: 48px;
+    min-height: 50px;
+    transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
   }
-  input:focus, textarea:focus { border-color: var(--btn); }
-  textarea { min-height: 96px; resize: vertical; }
-  .row { display: flex; gap: 10px; }
+  input::placeholder, textarea::placeholder { color: var(--hint); opacity: .85; }
+  input:focus, textarea:focus {
+    border-color: var(--accent);
+    background: var(--field-focus);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+  input[type="date"], input[type="time"] { min-width: 0; }
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator { opacity: .55; }
+  textarea { min-height: 104px; resize: vertical; line-height: 1.5; }
+  .row { display: flex; align-items: flex-end; gap: 8px; }
   .row > div { flex: 1; min-width: 0; }
-  .error { color: var(--danger); font-size: 14px; min-height: 20px; margin-top: 10px; text-align: center; }
+  .row .sep { flex: 0 0 auto; color: var(--hint); font-size: 16px; padding-bottom: 14px; }
+  .error { color: var(--danger); font-size: 14px; min-height: 20px; margin-top: 12px; text-align: center; }
+  .error:empty { min-height: 0; margin-top: 0; }
   button.save {
     display: none;
     width: 100%;
-    margin-top: 16px;
+    margin-top: 18px;
     padding: 14px;
+    min-height: 50px;
     font: inherit;
     font-size: 17px;
     font-weight: 600;
+    letter-spacing: .5px;
     color: var(--btn-text);
     background: var(--btn);
     border: 0;
-    border-radius: 12px;
+    border-radius: 14px;
+    box-shadow: 0 4px 14px var(--accent-soft);
   }
+  button.save:active { transform: scale(.985); opacity: .92; }
   body.outside button.save { display: block; }
-  .note { color: var(--hint); font-size: 13px; text-align: center; margin-top: 18px; }
+  .note { color: var(--hint); font-size: 13px; text-align: center; margin: 16px 8px 0; }
+  .note:empty { display: none; }
 </style>
 </head>
 <body>
-  <h1>📅 新增行程</h1>
-  <form id="form" novalidate>
+  <div class="wrap">
+  <header class="head">
+    <div class="icon" aria-hidden="true">📅</div>
+    <h1>新增行程</h1>
+    <p class="sub">填好日期、時間和項目，就能記下來</p>
+  </header>
+  <form id="form" class="card" novalidate>
     <label for="date">日期</label>
     <input type="date" id="date" required>
     <div class="row">
@@ -73,6 +146,7 @@
         <label for="start_time">開始時間</label>
         <input type="time" id="start_time" required>
       </div>
+      <span class="sep" aria-hidden="true">–</span>
       <div>
         <label for="end_time">結束時間</label>
         <input type="time" id="end_time" required>
@@ -86,10 +160,27 @@
     <button type="submit" class="save">儲存行程</button>
   </form>
   <p class="note" id="hint"></p>
+  </div>
 
 <script>
 (function () {
   var tg = window.Telegram && window.Telegram.WebApp;
+  (function applyTheme() {
+    var root = document.documentElement;
+    function set(scheme) {
+      if (scheme === "dark" || scheme === "light") root.setAttribute("data-theme", scheme);
+      else root.removeAttribute("data-theme");
+    }
+    var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    function fromSystem() {
+      if (tg && (tg.colorScheme === "dark" || tg.colorScheme === "light") && tg.platform && tg.platform !== "unknown") set(tg.colorScheme);
+      else set(mq && mq.matches ? "dark" : "light");
+    }
+    fromSystem();
+    if (mq && mq.addEventListener) mq.addEventListener("change", fromSystem);
+    if (tg && tg.onEvent) tg.onEvent("themeChanged", fromSystem);
+  })();
+
   var inTelegram = !!(tg && tg.initData !== undefined && tg.platform && tg.platform !== "unknown");
 
   var dateEl = document.getElementById("date");
