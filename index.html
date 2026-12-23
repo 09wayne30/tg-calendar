@@ -66,14 +66,16 @@
 <body>
   <h1>📅 新增行程</h1>
   <form id="form" novalidate>
+    <label for="date">日期</label>
+    <input type="date" id="date" required>
     <div class="row">
       <div>
-        <label for="date">日期</label>
-        <input type="date" id="date" required>
+        <label for="start_time">開始時間</label>
+        <input type="time" id="start_time" required>
       </div>
       <div>
-        <label for="time">時間 <span class="opt">（可不填）</span></label>
-        <input type="time" id="time">
+        <label for="end_time">結束時間</label>
+        <input type="time" id="end_time" required>
       </div>
     </div>
     <label for="title">項目</label>
@@ -91,12 +93,17 @@
   var inTelegram = !!(tg && tg.initData !== undefined && tg.platform && tg.platform !== "unknown");
 
   var dateEl = document.getElementById("date");
-  var timeEl = document.getElementById("time");
+  var startEl = document.getElementById("start_time");
+  var endEl = document.getElementById("end_time");
   var titleEl = document.getElementById("title");
   var notesEl = document.getElementById("notes");
   var errorEl = document.getElementById("error");
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function hhmm(v) {
+    var m = /^(\d{2}):(\d{2})(?::\d{2})?$/.exec((v || "").trim());
+    return m ? m[1] + ":" + m[2] : "";
+  }
   function localToday() {
     var d = new Date();
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
@@ -106,14 +113,18 @@
   function submit() {
     errorEl.textContent = "";
     var date = dateEl.value.trim();
-    var time = timeEl.value.trim();
+    var start = hhmm(startEl.value);
+    var end = hhmm(endEl.value);
     var title = titleEl.value.trim();
     var notes = notesEl.value.trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { errorEl.textContent = "請選擇日期"; return; }
-    if (time && !/^\d{2}:\d{2}$/.test(time)) { errorEl.textContent = "時間格式錯誤"; return; }
+    if (!start) { errorEl.textContent = "請選擇開始時間"; startEl.focus(); return; }
+    if (!end) { errorEl.textContent = "請選擇結束時間"; endEl.focus(); return; }
+    if (end < start) { errorEl.textContent = "結束時間不能早於開始時間"; endEl.focus(); return; }
     if (!title) { errorEl.textContent = "請填寫項目"; titleEl.focus(); return; }
 
-    var payload = JSON.stringify({ date: date, time: time, title: title, notes: notes });
+    // time is kept for compatibility; the bot uses start_time / end_time
+    var payload = JSON.stringify({ date: date, start_time: start, end_time: end, time: start, title: title, notes: notes });
     if (inTelegram) {
       if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
       tg.sendData(payload); // closes the Web App and sends data to the bot
