@@ -180,7 +180,7 @@
   <header class="head">
     <div class="icon" aria-hidden="true">📅</div>
     <h1>新增行程</h1>
-    <p class="sub">填好日期、時間和項目，就能記下來</p>
+    <p class="sub">填好日期、時間和客人名稱，就能記下來</p>
   </header>
   <form id="form" class="card" novalidate>
     <label for="date">日期</label>
@@ -196,8 +196,8 @@
         <input type="time" id="end_time" required>
       </div>
     </div>
-    <label for="title">項目</label>
-    <input type="text" id="title" maxlength="200" placeholder="例如：開會、看醫生" autocomplete="off" required>
+    <label for="title">客人名稱</label>
+    <input type="text" id="title" maxlength="200" placeholder="例如：客人的名字或稱呼" autocomplete="off" required>
     <label id="staff_label">幹部</label>
     <div class="choices" id="staff_choices" role="radiogroup" aria-labelledby="staff_label">
       <label class="chip"><input type="radio" name="staff" value="錢錢"><span>錢錢</span></label>
@@ -299,7 +299,7 @@
     if (!start) { errorEl.textContent = "請選擇開始時間"; startEl.focus(); return; }
     if (!end) { errorEl.textContent = "請選擇結束時間"; endEl.focus(); return; }
     if (end < start) { errorEl.textContent = "結束時間不能早於開始時間"; endEl.focus(); return; }
-    if (!title) { errorEl.textContent = "請填寫項目"; titleEl.focus(); return; }
+    if (!title) { errorEl.textContent = "請填寫客人名稱"; titleEl.focus(); return; }
     var staff = chosen("staff"), channel = chosen("channel"), source = chosen("source");
     var picks = [["staff", staff, "幹部"], ["channel", channel, "通訊"], ["source", source, "來源"]];
     for (var i = 0; i < picks.length; i++) {
